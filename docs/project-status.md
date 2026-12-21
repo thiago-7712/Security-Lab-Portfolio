@@ -37,3 +37,8 @@ Consulte `docs/ci-report.md` para os links e limitações.
 4. Completar a validação do webhook e os estados de conciliação.
 5. Validar a policy do Observer apenas em ambiente autorizado e isolado.
 6. Preparar uma apresentação técnica alinhada às evidências e limitações do repositório.
+
+
+## Nota sobre a revisão de 21/12/2026
+
+A branch `review/portfolio-authenticity` adiciona o finding H-011 sobre parsing permissivo do Proposer e testes específicos em `tests/test_proposer.py`. A execução desses testes e a CI da branch ainda não foram confirmadas. O relatório desta branch separa essas mudanças das evidências do commit anterior.
