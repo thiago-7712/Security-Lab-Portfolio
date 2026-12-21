@@ -1,0 +1,7 @@
+{
+  "maximum_value": 10000,
+  "allowed_categories": [
+    "sample-a",
+    "sample-b"
+  ]
+}
