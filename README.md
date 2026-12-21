@@ -1,105 +1,83 @@
 # Execution Authority Security Lab
 
-An educational cybersecurity portfolio project focused on secure software engineering, Python, adversarial testing, and execution authority.
+Projeto de estudo em Python sobre autorização e execução segura de ações propostas por um componente de IA.
 
-## Project overview
+A ideia central é simples: o componente que sugere uma ação não pode decidir sozinho se ela será executada. Neste laboratório, a proposta passa por uma política determinística (PDP), recebe um recibo assinado e só então chega ao ponto de enforcement (PEP). O ledger é local e simulado; nenhuma transação real é feita.
 
-The lab studies a simple but important security boundary: an AI component may propose an action, but it must not authorize or execute that action by itself. A deterministic policy decision, an authenticated receipt, and a final enforcement point are used to separate proposal, authorization, execution, and evidence.
+## O que está implementado
 
-This is a local educational simulation. The ledger does not move real money, and the project does not connect to payment providers, production systems, cloud accounts, or third-party infrastructure.
+| Componente | Função |
+|---|---|
+| Proposer | Lê uma saída JSON e a transforma em proposta. Não autoriza a operação. |
+| PDP | Aplica os limites e beneficiários definidos em `policy.json`; retorna ALLOW, DENY ou ESCALATE. |
+| Receipt | Emite um recibo assinado e vincula os campos relevantes da ação por hash. |
+| PEP | Verifica assinatura, decisão, validade, integridade da ação e reutilização do recibo. |
+| Ledger | Simula o efeito para que os testes possam observar se houve execução. |
+| Webhook | Recebe um evento sintético e atualiza a inbox de conciliação. |
+| Observer | A policy em `infra/` é um exemplo para exercício de menor privilégio, não uma role implantada. |
 
-## Current progress
+## Estado atual
 
-**Estimated progress: 70%** — an internal progress estimate, not a grade, approval, or completion claim.
+O escopo avançado não está concluído. Os principais resultados e limitações estão registrados em [RELATORIO.md](RELATORIO.md) e [docs/findings.md](docs/findings.md).
 
-The local project snapshot dated 20 December 2026 recorded 25 passing tests in Kali/WSL (Python 3.14.10 / pytest 9.1.1). The public snapshot adds two static tests for the proposed Observer policy. An independent run of the resulting 27-test suite passed in Python 3.13.5 / pytest 9.0.2.
+- A verificação do recibo usa uma chave pública confiável mantida pelo emissor local, em vez de confiar numa chave fornecida pelo próprio recibo.
+- O hash da ação inclui beneficiário, chave de destino, valor e moeda.
+- A conversão monetária usa `Decimal` e rejeita entradas inválidas cobertas pelos testes.
+- O loader e o PDP rejeitam configurações inválidas nos cenários testados.
+- O webhook exige um token configurado; assinatura do corpo e proteção contra replay ainda não foram demonstradas.
+- O PEP usa `threading.Lock` para serializar o consumo e o efeito entre threads que compartilham a mesma instância.
+- O consumo é mantido em memória. Replay entre instâncias/processos e recuperação após reinício continuam pendentes.
+- A proteção após timeout evita nova tentativa na mesma instância, mas pode consumir o recibo mesmo quando o efeito não ocorreu. Não é exactly-once.
+- A policy do Observer foi analisada estaticamente; não houve implantação nem teste em AWS.
+- Nesta revisão, o Proposer passou a exigir um único objeto JSON completo. Os novos testes estão em `tests/test_proposer.py`; a execução completa após essa mudança ainda precisa ser feita.
 
-| Area | Current status | Important limitation |
-|---|---|---|
-| SEC-001 — receipt signing trust | Fixed and tested locally | Signing key is generated in memory; no production key lifecycle or rotation. |
-| SEC-002 — action integrity | Fixed and tested locally | Test covers isolated change of the synthetic destination key. |
-| H-003/H-004 — monetary validation | Fixed and tested for documented cases | Not proof of every possible input or monetary rule. |
-| H-005 — fail-closed policy loading | Fixed and tested for documented cases | Policy structure and loader behavior are covered only by local tests. |
-| H-006 — webhook token check | Fixed and tested for documented cases | Does not prove signed-body validation, replay protection, or full event-schema validation. |
-| H-007 — thread concurrency | Mitigation tested for threads sharing one PEP instance | Does not coordinate multiple processes or independent instances. |
-| H-008 — cross-instance replay | Pending | Consumed receipt state remains in memory. |
-| H-009 — timeout after effect | Local mitigation tested | At-most-once in memory; not durable idempotency or exactly-once processing. |
-| H-010 — currency mismatch | Fixed and tested for documented cases | No currency conversion or comprehensive ISO currency validation. |
-| OBS-001 — Observer IAM | Static analysis and policy allowlist tests added | No AWS account, IAM simulator, or effective-permission validation was performed. |
+## Executar localmente
 
-The advanced-work section is partial. Concurrency and timeout behavior have local mitigations; cross-process replay and effective Observer/IAM validation remain open. ADR-001 is a provisional record of the local design decision, not a production architecture approval.
-
-## Architecture
-
-~~~mermaid
-flowchart TD
-  A["Untrusted input"] --> B["Proposer"]
-  B --> C["PDP + policy.json"]
-  C --> D["Signed receipt"]
-  D --> E["PEP"]
-  E --> F["Sandbox ledger"]
-  F --> G["Webhook / reconciliation"]
-  H["Observer"] -.-> I["Events and evidence"]
-~~~
-
-Authorization, execution, and evidence are independent states. A timeout after an external effect does not prove that the effect failed. See the architecture, threat model, and findings documents.
-
-## Run locally
-
-Requirements: Python 3.12 or newer.
+Requisitos: Python 3.12 ou superior.
 
 Linux / Kali / WSL:
 
-~~~bash
+```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -v
-~~~
+```
 
 Windows PowerShell:
 
-~~~powershell
+```powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m pytest -v
-~~~
+```
 
-## Repository structure
+## Estrutura
 
-- `minirex/` — educational implementation.
-- `tests/` — original flow tests, adversarial tests, and static Observer-policy tests.
-- `policy.json` — synthetic authorization policy.
-- `infra/` — broad sample IAM policy for review and a placeholder-based least-privilege proposal.
-- `docs/` — architecture, threat model, findings, ADR, scope, status, sanitization, and CI evidence.
-- `DESAFIO.md` — sanitized summary of the technical requirements.
-- `RELATORIO.md` — evidence, correction status, test results, and residual risks.
+- `minirex/`: implementação do laboratório.
+- `tests/`: testes de fluxo, cenários adversariais e validação estática da policy do Observer.
+- `infra/`: policy ampla de exemplo e proposta com recursos placeholder.
+- `docs/`: arquitetura, modelo de ameaças, achados, decisões, estado e evidências de CI.
+- `DESAFIO.md`: resumo público sanitizado dos requisitos.
+- `RELATORIO.md`: relatório técnico dos testes, correções e riscos restantes.
 
-## Continuous integration
+## Integração contínua
 
-The first expanded CI run passed on Python 3.12, 3.13, and 3.14. Ruff, coverage, dependency audit, CodeQL, and Gitleaks also completed successfully. The 27-test suite passed in all three CI runtimes.
+Os workflows publicados no commit anterior executaram a suíte de 27 testes na matriz Python 3.12, 3.13 e 3.14. Ruff, cobertura, pip-audit, CodeQL e Gitleaks também concluíram naquela revisão. Esses resultados são históricos: a alteração desta branch ainda precisa passar novamente pela CI.
 
 - [Python CI](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120082)
-- [Code Quality — Ruff and 91% statement coverage](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120087)
-- [Dependency Audit — no known vulnerabilities found](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120119)
-- [CodeQL analysis](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120031)
-- [Gitleaks — 13 commits scanned, zero findings](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120024)
+- [Code Quality](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120087)
+- [Dependency Audit](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120119)
+- [CodeQL](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120031)
+- [Gitleaks](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120024)
 
-See [the CI evidence report](docs/ci-report.md). These checks are useful evidence, not certification or proof of production security. CodeQL results should be reviewed in the repository Security tab.
+Consulte [docs/ci-report.md](docs/ci-report.md) para as limitações de cada verificação.
 
-## Security and privacy boundaries
+## Escopo e segurança
 
-- Use only synthetic data and local execution.
-- Do not test real systems, APIs, cloud accounts, or third-party infrastructure.
-- Do not add credentials, tokens, private keys, personal data, or real resource identifiers.
-- The broad IAM policy is an analysis artifact, not a recommended configuration.
-- The proposed IAM policy uses placeholders and is not deployable as-is.
-- A passing local test proves only the scenario exercised in the test environment.
-- This repository is an educational project, not an audit, certification, payment system, or production-ready authorization service.
+Este é um exercício educacional local. Use somente dados sintéticos. Não conecte o código a serviços financeiros, contas cloud ou sistemas de terceiros. Os testes demonstram os cenários implementados, não uma garantia de segurança de produção.
 
-See SECURITY.md, NOTICE.md, LICENSE, and docs/sanitization.md.
+O código inicial do desafio e os materiais de terceiros continuam sujeitos aos direitos e termos de seus autores. Consulte [LICENSE](LICENSE), [NOTICE.md](NOTICE.md) e [docs/sanitization.md](docs/sanitization.md).
 
-**Maintainer:** Thiago  
-**Status:** Educational security lab — work in progress.
+**Maintainer:** Thiago
