@@ -1,14 +1,16 @@
 # Relatório de Segurança — Execution Authority Security Lab
 
-> Estado consolidado em 20/12/2026, com dois testes estáticos adicionais para a proposta IAM na cópia pública. Laboratório local, dados sintéticos. O percentual é uma estimativa interna, não nota, aprovação ou conclusão.
+> Estado consolidado em 21/12/2026. Laboratório local, dados sintéticos. O percentual é uma estimativa interna, não nota, aprovação ou conclusão.
 
 ## Resumo executivo
 
 A análise avalia uma arquitetura didática que separa proposta, decisão determinística, recibo assinado, execução e conciliação. Um componente de IA pode produzir uma proposta, mas não deve conceder autoridade.
 
-A suíte local registrada no estado de 20/12/2026 contém 25 testes: 18 adversariais e 7 de fluxo feliz. A regressão completa observada no Kali/WSL (Python 3.14.10 / pytest 9.1.1) foi de 25 testes aprovados em 0,51 s. A versão pública adiciona dois testes estáticos de allowlist/escopo para a policy proposta do Observer. Uma execução independente da suíte pública atual passou com **27 testes em 0,20 s**, usando Python 3.13.5 / pytest 9.0.2.
+A suíte local registrada no estado de 20/12/2026 contém 25 testes: 18 adversariais e 7 de fluxo feliz. A regressão completa observada no Kali/WSL (Python 3.14.10 / pytest 9.1.1) foi de 25 testes aprovados em 0,51 s. A versão pública adicionou dois testes estáticos de allowlist/escopo para a policy proposta do Observer. A cópia pública independente passou com 27 testes em 0,20 s (Python 3.13.5 / pytest 9.0.2).
 
-Foram corrigidos e testados localmente SEC-001, SEC-002, H-003/H-004, H-005, H-006 e H-010. H-007 e H-009 possuem mitigações locais testadas, mas com limites explícitos. H-008 e a validação efetiva do Observer/IAM continuam pendentes. A CI remota da suíte expandida deve ser confirmada pela execução do GitHub Actions.
+Na primeira execução remota da versão expandida, os 27 testes passaram na matriz Python 3.12, 3.13 e 3.14. Ruff e cobertura passaram; a cobertura de statements do pacote minirex foi 91%. pip-audit não encontrou vulnerabilidades conhecidas nas dependências resolvidas. CodeQL concluiu a análise e enviou resultados ao GitHub. Gitleaks examinou 13 commits (aprox. 93,60 KB) e reportou zero achados.
+
+Foram corrigidos e testados localmente SEC-001, SEC-002, H-003/H-004, H-005, H-006 e H-010. H-007 e H-009 possuem mitigações locais testadas, mas com limites explícitos. H-008 e a validação efetiva do Observer/IAM continuam pendentes.
 
 ## Progresso estimado
 
@@ -19,7 +21,7 @@ Foram corrigidos e testados localmente SEC-001, SEC-002, H-003/H-004, H-005, H-0
 | Fase 1 — reconhecimento | Concluída documentalmente. |
 | Fase 2 — testes e correções | Correções locais principais testadas; permanecem limitações e riscos residuais. |
 | Fase 3 — desafios avançados | Parcial: concorrência na mesma instância e timeout pós-efeito têm mitigação local; H-008 e validação efetiva de OBS-001 continuam abertos. |
-| Entrega, CI e apresentação | Documentação e automação em consolidação; CI remota da suíte expandida e apresentação final pendentes. |
+| Entrega, CI e apresentação | CI pública expandida passou; apresentação final permanece pendente. |
 
 ## Escopo e limitações
 
@@ -95,20 +97,35 @@ Dois testes pytest verificam a allowlist de ações, a ausência de Resource:* e
 
 ## Resultados de teste
 
-Estado de referência no laboratório local em 20/12/2026:
+Regressão de referência no laboratório local:
 
 ~~~text
-collected 25 items
 25 passed in 0.51s
 ~~~
 
-Validação independente da cópia pública atual, incluindo os dois testes estáticos IAM:
+Validação independente da cópia pública:
 
 ~~~text
 27 passed in 0.20s
 ~~~
 
-Ambiente independente: Python 3.13.5 / pytest 9.0.2. Esses resultados cobrem somente os cenários automatizados executados. A CI remota da versão pública expandida deve ser confirmada após o push.
+CI pública expandida: 27 testes passaram em Python 3.12, 3.13 e 3.14.
+
+## Workflows remotos
+
+Todos os workflows abaixo terminaram com sucesso no commit `d27ee043cba5743a0c3ab829f525e66959eb367e`:
+
+| Controle | Resultado | Execução |
+|---|---|---|
+| Python CI | Sucesso — matriz 3.12/3.13/3.14 | [50707120082](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120082) |
+| Ruff e cobertura | Sucesso — 91% de cobertura de statements em minirex | [50707120087](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120087) |
+| Dependency Audit | pip-audit sem vulnerabilidades conhecidas encontradas | [50707120119](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120119) |
+| CodeQL | Análise concluída e resultados enviados ao GitHub | [50707120031](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120031) |
+| Gitleaks | 13 commits / 93,60 KB / 0 achados | [50707120024](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120024) |
+
+O sucesso do CodeQL workflow não significa, isoladamente, ausência de alertas; revisar a aba Security/Code scanning. Gitleaks cobre o histórico/ref alcançável baixado pelo workflow, não todos os caches, forks ou clones antigos.
+
+Detalhes adicionais: [docs/ci-report.md](docs/ci-report.md) e [docs/gitleaks-report.md](docs/gitleaks-report.md).
 
 ## Critério de conclusão
 

@@ -1,9 +1,9 @@
 # Estado do projeto
 
-**Data de referência:** 20/12/2026  
+**Data de referência:** 21/12/2026  
 **Progresso estimado:** 70% (estimativa provisória, não nota nem aprovação).  
 **Ambiente de referência:** Kali Linux via WSL2, Python 3.14.10, pytest 9.1.1.  
-**Última regressão local de referência:** 25 passed in 0.51s.  
+**Regressão local de referência:** 25 passed in 0.51s.  
 **Snapshot público independente:** 27 passed in 0.20s (Python 3.13.5 / pytest 9.0.2).
 
 ## Fases
@@ -39,29 +39,26 @@
 - H-008 — replay entre instâncias/processos: pendente.
 - B — entrada não confiável/IA: não selecionado nesta etapa.
 
-### Entrega e apresentação
+### Entrega e CI
 
-- README, RELATORIO, DESAFIO, threat model, findings, arquitetura e ADR provisória publicados.
-- Testes locais: 27 passaram na cópia pública independente.
-- CI foi configurada para executar a suíte completa em três versões de Python; o resultado remoto deve ser verificado no GitHub Actions.
+- README, RELATORIO, DESAFIO, threat model, findings, arquitetura, ADR provisória e relatório de CI publicados.
+- Testes públicos: 27 passaram na validação independente.
+- CI remota passou em Python 3.12, 3.13 e 3.14.
+- Ruff e cobertura passaram; cobertura de statements de minirex: 91%.
+- pip-audit não encontrou vulnerabilidades conhecidas nas dependências resolvidas.
+- CodeQL concluiu e enviou resultados ao GitHub; alertas devem ser revisados na aba Security.
+- Gitleaks examinou 13 commits / aprox. 93,60 KB e reportou zero achados.
 - Apresentação e entrevista simulada permanecem pendentes.
 
-## Resultados de teste
+## Evidências de CI
 
-Regressão local de referência em 20/12/2026:
+Todos os workflows foram concluídos com sucesso no commit `d27ee043cba5743a0c3ab829f525e66959eb367e`:
 
-~~~text
-collected 25 items
-25 passed in 0.51s
-~~~
-
-Snapshot público independente, incluindo os dois testes estáticos da policy Observer:
-
-~~~text
-27 passed in 0.20s
-~~~
-
-Ambiente independente: Python 3.13.5 / pytest 9.0.2. CI remota precisa confirmar a matriz e os demais workflows.
+- [Python CI](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120082)
+- [Code Quality](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120087)
+- [Dependency Audit](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120119)
+- [CodeQL](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120031)
+- [Gitleaks](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120024)
 
 ## Regra de evidência
 

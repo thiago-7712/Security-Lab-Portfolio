@@ -15,10 +15,13 @@
 ## 21/12/2026 — publicação do snapshot sanitizado do desafio
 
 - Publicado o código do pacote minirex e os 25 testes do snapshot local.
-- O repositório recebeu histórico Git independente; nenhum histórico dos repositórios privados foi importado.
+- Repositório público criado com histórico Git independente; nenhum histórico dos repositórios privados foi importado.
 - Documentação pública inclui enunciado sanitizado, relatório, arquitetura, threat model, findings, ADR provisória, status e notas de sanitização.
 - A policy IAM ampla usa um ARN de fila fictício, sem conta/região/recurso identificável.
 - Dois testes estáticos adicionais foram criados para validar a allowlist/escopo da proposta IAM.
 - A suíte independente da cópia pública passou com 27 testes em 0,20 s (Python 3.13.5 / pytest 9.0.2).
-- Workflows de CI, CodeQL, dependency audit, Ruff/coverage e Gitleaks foram adicionados; resultados remotos devem ser confirmados pelo Actions.
+- Cinco workflows remotos passaram no commit `d27ee043cba5743a0c3ab829f525e66959eb367e`: CI (3 runtimes), Code Quality (Ruff e 91% de cobertura statement em minirex), Dependency Audit, CodeQL e Gitleaks.
+- Gitleaks analisou 13 commits (aprox. 93,60 KB), sem achados.
+- pip-audit não encontrou vulnerabilidades conhecidas nas dependências resolvidas naquela execução.
+- CodeQL examinou 12 arquivos Python e 5 workflows; SARIF foi enviado ao GitHub. Alertas devem ser revisados na aba Security.
 - Nenhum teste contra AWS, sistemas financeiros ou infraestrutura real foi executado.

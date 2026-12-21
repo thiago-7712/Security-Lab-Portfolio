@@ -73,13 +73,21 @@ python -m pytest -v
 - `tests/` — original flow tests, adversarial tests, and static Observer-policy tests.
 - `policy.json` — synthetic authorization policy.
 - `infra/` — broad sample IAM policy for review and a placeholder-based least-privilege proposal.
-- `docs/` — architecture, threat model, findings, ADR, scope, status, and sanitization notes.
+- `docs/` — architecture, threat model, findings, ADR, scope, status, sanitization, and CI evidence.
 - `DESAFIO.md` — sanitized summary of the technical requirements.
 - `RELATORIO.md` — evidence, correction status, test results, and residual risks.
 
 ## Continuous integration
 
-GitHub Actions runs the complete pytest suite on Python 3.12, 3.13, and 3.14. Additional workflows perform CodeQL analysis, dependency auditing, Ruff checks, coverage measurement, and a redacted Gitleaks history scan. The first CI run for this expanded suite must be checked before claiming remote validation.
+The first expanded CI run passed on Python 3.12, 3.13, and 3.14. Ruff, coverage, dependency audit, CodeQL, and Gitleaks also completed successfully. The 27-test suite passed in all three CI runtimes.
+
+- [Python CI](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120082)
+- [Code Quality — Ruff and 91% statement coverage](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120087)
+- [Dependency Audit — no known vulnerabilities found](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120119)
+- [CodeQL analysis](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120031)
+- [Gitleaks — 13 commits scanned, zero findings](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120024)
+
+See [the CI evidence report](docs/ci-report.md). These checks are useful evidence, not certification or proof of production security. CodeQL results should be reviewed in the repository Security tab.
 
 ## Security and privacy boundaries
 
