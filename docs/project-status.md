@@ -1,65 +1,39 @@
 # Estado do projeto
 
-**Data de referência:** 21/12/2026  
-**Progresso estimado:** 70% (estimativa provisória, não nota nem aprovação).  
-**Ambiente de referência:** Kali Linux via WSL2, Python 3.14.10, pytest 9.1.1.  
-**Regressão local de referência:** 25 passed in 0.51s.  
-**Snapshot público independente:** 27 passed in 0.20s (Python 3.13.5 / pytest 9.0.2).
+**Atualizado:** 21/12/2026  
+**Branch desta revisão:** `review/portfolio-authenticity`
 
-## Fases
+## Estado por etapa
 
-### Fase 1 — Reconhecimento
+| Etapa | Situação |
+|---|---|
+| Reconhecimento e threat model | Documentado no escopo local e sintético. |
+| Correções SEC-001 / SEC-002 | Implementadas e testadas antes desta revisão. |
+| Validação monetária, policy, webhook e moeda | Testada para os casos escritos; limites descritos em `docs/findings.md`. |
+| Concorrência H-007 | Mitigação testada entre threads na mesma instância de PEP. |
+| Timeout H-009 | Mitigação local em memória; não é exactly-once. |
+| Observer / IAM | Análise estática e testes do documento JSON proposto; sem validação efetiva AWS. |
+| H-008 | Pendente: replay entre instâncias/processos. |
+| H-011 | Parser do Proposer endurecido; testes adicionados nesta branch, execução pendente. |
 
-**Estado:** concluída documentalmente.
+## Evidências anteriores à revisão
 
-- Leitura dos módulos e políticas relevantes.
-- Modelo de ameaças com ativos, atores, fronteiras e cenários.
-- Dois problemas reproduzidos originalmente: SEC-001 e SEC-002.
-- Hipóteses adicionais catalogadas com severidade preliminar e evidência necessária.
+O commit anterior continha 27 testes aprovados em execução local e CI nas versões Python 3.12, 3.13 e 3.14. Os workflows de Ruff/cobertura, pip-audit, CodeQL e Gitleaks também concluíram naquela revisão. Esses resultados não validam automaticamente os novos commits desta branch.
 
-### Fase 2 — Prova e correção
+Consulte `docs/ci-report.md` para os links e limitações.
 
-**Estado:** principais correções locais testadas.
+## Ambiente de desenvolvimento registrado
 
-- SEC-001: chave pública confiável no verificador; teste contra chave do atacante passa. Limite: chave efêmera em memória.
-- SEC-002: pix_key vinculada ao hash; teste de alteração isolada passa.
-- H-003/H-004: Decimal e validação monetária; testes dos casos escritos passam.
-- H-005: loader e PDP falham de forma segura nos cenários cobertos.
-- H-006: token obrigatório no webhook e comparação segura; testes dos casos escritos passam.
-- H-010: divergência de moeda é negada; alteração pós-emissão é rejeitada pelo hash.
-- Os sete testes originais foram mantidos e continuam passando.
+- Kali Linux via WSL2.
+- Python 3.14.10 e pytest 9.1.1.
+- A suíte local de 25 testes foi registrada antes da publicação do snapshot público.
+- A cópia pública anterior recebeu dois testes estáticos da policy IAM, chegando a 27 testes.
 
-### Fase 3 — Desafios avançados
+## Próximos passos
 
-**Estado:** parcial.
-
-- A — concorrência: mitigação com Lock testada para threads na mesma instância de PEP.
-- C — falha após o efeito: consumo prévio do recibo evita retry duplicado no cenário local; não oferece idempotência distribuída.
-- D — Observer/IAM: análise estática, proposta mínima ilustrativa e dois testes locais da allowlist; validação efetiva em AWS não realizada.
-- H-008 — replay entre instâncias/processos: pendente.
-- B — entrada não confiável/IA: não selecionado nesta etapa.
-
-### Entrega e CI
-
-- README, RELATORIO, DESAFIO, threat model, findings, arquitetura, ADR provisória e relatório de CI publicados.
-- Testes públicos: 27 passaram na validação independente.
-- CI remota passou em Python 3.12, 3.13 e 3.14.
-- Ruff e cobertura passaram; cobertura de statements de minirex: 91%.
-- pip-audit não encontrou vulnerabilidades conhecidas nas dependências resolvidas.
-- CodeQL concluiu e enviou resultados ao GitHub; alertas devem ser revisados na aba Security.
-- Gitleaks examinou 13 commits / aprox. 93,60 KB e reportou zero achados.
-- Apresentação e entrevista simulada permanecem pendentes.
-
-## Evidências de CI
-
-Todos os workflows foram concluídos com sucesso no commit `d27ee043cba5743a0c3ab829f525e66959eb367e`:
-
-- [Python CI](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120082)
-- [Code Quality](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120087)
-- [Dependency Audit](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120119)
-- [CodeQL](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120031)
-- [Gitleaks](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120024)
-
-## Regra de evidência
-
-Não transformar inspeção estática em confirmação de exploração. Não declarar correção sem teste. Não declarar segurança de produção a partir de testes locais. Manter explícitos os riscos de chave efêmera, replay entre processos, timeout e conciliação, webhook e IAM efetivo.
+1. Executar a suíte completa e Ruff nesta branch.
+2. Atualizar o relatório com o resultado real.
+3. Tratar H-008 com estado durável e compartilhado.
+4. Completar a validação do webhook e os estados de conciliação.
+5. Validar a policy do Observer apenas em ambiente autorizado e isolado.
+6. Preparar uma apresentação técnica alinhada às evidências e limitações do repositório.
