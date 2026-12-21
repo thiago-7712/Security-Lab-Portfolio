@@ -1,132 +1,71 @@
-# Relatório de Segurança — Execution Authority Security Lab
+# Relatório técnico — Execution Authority Security Lab
 
-> Estado consolidado em 21/12/2026. Laboratório local, dados sintéticos. O percentual é uma estimativa interna, não nota, aprovação ou conclusão.
+**Atualizado:** 21/12/2026  
+**Ambiente:** execução local em Python / pytest; os resultados citados abaixo são identificados por snapshot.  
+**Escopo:** código e dados sintéticos. O ledger não movimenta dinheiro.
 
-## Resumo executivo
+## Objetivo
 
-A análise avalia uma arquitetura didática que separa proposta, decisão determinística, recibo assinado, execução e conciliação. Um componente de IA pode produzir uma proposta, mas não deve conceder autoridade.
+Avaliar a separação entre uma proposta gerada a partir de entrada não confiável, uma decisão determinística, um recibo autenticado e um ponto de execução. O componente de IA pode propor dados; a decisão de autorização é do PDP, e o PEP deve aplicar essa decisão antes de chamar o ledger.
 
-A suíte local registrada no estado de 20/12/2026 contém 25 testes: 18 adversariais e 7 de fluxo feliz. A regressão completa observada no Kali/WSL (Python 3.14.10 / pytest 9.1.1) foi de 25 testes aprovados em 0,51 s. A versão pública adicionou dois testes estáticos de allowlist/escopo para a policy proposta do Observer. A cópia pública independente passou com 27 testes em 0,20 s (Python 3.13.5 / pytest 9.0.2).
+## Componentes
 
-Na primeira execução remota da versão expandida, os 27 testes passaram na matriz Python 3.12, 3.13 e 3.14. Ruff e cobertura passaram; a cobertura de statements do pacote minirex foi 91%. pip-audit não encontrou vulnerabilidades conhecidas nas dependências resolvidas. CodeQL concluiu a análise e enviou resultados ao GitHub. Gitleaks examinou 13 commits (aprox. 93,60 KB) e reportou zero achados.
+- **Proposer:** transforma a saída JSON em uma proposta. Nesta revisão, passou a rejeitar texto adicional, múltiplos objetos e raízes JSON que não sejam objetos.
+- **PDP:** verifica a proposta contra a policy local e retorna ALLOW, DENY ou ESCALATE.
+- **Receipt:** assina a decisão e um hash dos campos usados na ação.
+- **PEP:** verifica o recibo e controla o consumo local do identificador antes do efeito.
+- **Ledger:** registra efeitos simulados.
+- **Webhook:** recebe eventos sintéticos para conciliação.
+- **Observer:** tema de análise estática de IAM; nenhuma role real foi criada ou validada.
 
-Foram corrigidos e testados localmente SEC-001, SEC-002, H-003/H-004, H-005, H-006 e H-010. H-007 e H-009 possuem mitigações locais testadas, mas com limites explícitos. H-008 e a validação efetiva do Observer/IAM continuam pendentes.
+## Evidências de teste
 
-## Progresso estimado
+Antes desta revisão, o snapshot público continha 27 testes e havia passado localmente e na CI descrita em [docs/ci-report.md](docs/ci-report.md). Esses resultados pertencem ao commit anterior, não à branch de revisão.
 
-**70% — estimativa provisória de andamento.** Não equivale a aprovação, nota ou conclusão técnica.
+Nesta branch foram adicionados cinco casos para o Proposer:
+- aceita um objeto JSON isolado;
+- rejeita texto antes/depois do objeto;
+- rejeita dois objetos concatenados;
+- rejeita conteúdo sem JSON;
+- rejeita uma raiz JSON que seja lista.
 
-| Bloco | Situação |
-|---|---|
-| Fase 1 — reconhecimento | Concluída documentalmente. |
-| Fase 2 — testes e correções | Correções locais principais testadas; permanecem limitações e riscos residuais. |
-| Fase 3 — desafios avançados | Parcial: concorrência na mesma instância e timeout pós-efeito têm mitigação local; H-008 e validação efetiva de OBS-001 continuam abertos. |
-| Entrega, CI e apresentação | CI pública expandida passou; apresentação final permanece pendente. |
+A suíte completa e os novos testes ainda precisam ser executados após estas mudanças. Não trate o estado anterior como validação da branch atual.
 
-## Escopo e limitações
+## Achados
 
-**Em escopo:** módulos Python em minirex/, policy.json, policy IAM sintética em infra/, e testes pytest locais.
-
-**Fora de escopo:** sistemas, APIs, contas cloud, credenciais, dados de clientes, implantação IAM em AWS e movimentação financeira real. O ledger é simulado. Não houve validação em uma conta AWS ou em provedor financeiro.
-
-## Modelo de ameaças — resumo
-
-### Ativos
-
-1. Integridade da decisão ALLOW, DENY ou ESCALATE.
-2. Autenticidade dos recibos e proteção da chave de assinatura.
-3. Beneficiário, chave de destino, valor e moeda autorizados.
-4. Estado de consumo único e prevenção de replay.
-5. Estado real do efeito no ledger/provedor simulado.
-6. Integridade dos eventos de webhook e da conciliação.
-7. Política de autorização, logs e evidências.
-8. Isolamento do Observer e menor privilégio.
-
-### Atores
-
-- Modelo de linguagem e documentos não confiáveis.
-- Solicitante que envia propostas manipuladas.
-- Atacante que tenta adulterar recibos, repetir operações ou forjar eventos.
-- Chamador de webhook sem autenticação válida.
-- Threads, processos ou instâncias concorrentes.
-- Provedor simulado que aplica um efeito e depois sofre timeout.
-- Identidade Observer com permissões excessivas, caso a policy seja anexada.
-
-### Fronteiras de confiança
-
-| Fronteira | Controle esperado |
-|---|---|
-| Documento/LLM → Proposer | Parsing e validação; entrada não confiável não recebe autoridade. |
-| Proposer → PDP | Validação de campos, valor, moeda e regras. |
-| PDP → Receipt | Decisão baseada em policy e vínculo integral da ação. |
-| Receipt → PEP | Assinatura ancorada em chave confiável, decisão, expiração, hash e consumo. |
-| PEP → ledger/provedor | Idempotência, timeout explícito e estado de execução. |
-| Provedor → Webhook | Autenticação, validação e deduplicação do evento. |
-| Observer → infraestrutura | Menor privilégio, isolamento e observação sem mutação. |
-
-## Achados e estado das correções
-
-| ID | Estado atual | Evidência e limite |
+| ID | Tema | Situação |
 |---|---|---|
-| SEC-001 — confiança da assinatura | Corrigido e testado localmente | Verificação usa chave pública confiável fora do recibo. A chave privada é gerada em memória; sem persistência, rotação ou gestão de produção. |
-| SEC-002 — integridade da chave Pix | Corrigido e testado localmente | pix_key participa do hash canônico; teste de alteração isolada passa. |
-| H-003/H-004 — valores monetários | Corrigidos e testados nos casos escritos | Decimal, rejeição de valores não finitos, não positivos e precisão superior a duas casas; não cobre todo formato possível. |
-| H-005 — política fail-closed | Corrigido e testado nos casos escritos | Loader rejeita arquivo ausente, JSON malformado ou estrutura não-objeto; PDP nega policy incompleta/inválida nos cenários cobertos. |
-| H-006 — autenticação do webhook | Corrigido e testado nos casos escritos | Token ausente/incorreto é rejeitado; token correto processa evento sintético. Não prova assinatura do corpo, proteção contra replay ou validação completa do evento. |
-| H-007 — concorrência | Mitigação local testada | threading.Lock protege threads que compartilham uma instância de PEP; não coordena processos ou instâncias independentes. |
-| H-008 — replay entre instâncias/processos | Pendente | Estado de recibos consumidos permanece em memória na instância. |
-| H-009 — timeout após efeito | Mitigação local testada | Recibo é consumido antes da chamada externa; at-most-once em memória, sem exactly-once ou idempotência distribuída. |
-| H-010 — moeda | Corrigido e testado nos casos escritos | Proposta com moeda diferente da policy é negada; alteração após emissão é rejeitada pelo hash. Não há câmbio nem validação ISO abrangente. |
-| OBS-001 — IAM do Observer | Inspeção estática, proposta e dois testes locais | A proposta usa allowlist de ações e recursos específicos por placeholder; nenhum teste em AWS/IAM Simulator foi executado. |
+| SEC-001 | Chave pública do recibo fornecida pelo próprio recibo | Corrigido e testado anteriormente. A chave do verificador é derivada da chave local confiável. |
+| SEC-002 | Chave Pix não incluída no hash | Corrigido e testado anteriormente. |
+| H-003/H-004 | Validação monetária | Corrigido e testado para os casos escritos, com Decimal. |
+| H-005 | Policy ausente/inválida/incompleta | Corrigido e testado nos cenários documentados. |
+| H-006 | Token de webhook | Token obrigatório e comparação segura; assinatura do corpo, replay e schema completo ainda não cobertos. |
+| H-007 | Concorrência na mesma instância | Mitigação testada entre threads que compartilham um PEP. |
+| H-008 | Replay entre instâncias/processos | Pendente; estado é mantido em memória. |
+| H-009 | Timeout após o efeito | Mitigação em memória; não oferece exactly-once e pode bloquear retry quando o efeito não ocorreu. |
+| H-010 | Moeda diferente da policy | Corrigido e testado nos casos escritos. |
+| OBS-001 | Permissões do Observer | Análise estática e testes da policy proposta; validação efetiva em AWS pendente. |
+| H-011 | Parsing permissivo do Proposer | Correção implementada nesta branch; execução dos testes novos pendente. |
 
 ## Riscos residuais
 
-- A chave Ed25519 é criada no carregamento do módulo. Reiniciar o processo perde a chave; não há persistência, rotação, key_id ou gestão de produção.
-- O estado de replay é mantido em memória. A proteção não cobre instâncias/processos independentes nem reinicializações.
-- Consumir o recibo antes do efeito evita retry duplicado no cenário testado, mas pode bloquear uma nova tentativa quando o provedor falha antes de aplicar o efeito. É necessário estado durável e reconciliação.
-- O webhook compara um token simples em cabeçalho e registra o objeto completo do evento. Assinatura do corpo, replay, schema completo e minimização/redação de logs não foram demonstrados.
-- A policy IAM é um exemplo estático. A policy isolada não prova permissões efetivas; trust policy, permission boundaries, SCPs e políticas de recurso também influenciam a autorização.
+1. A chave Ed25519 é criada em memória e não há persistência, rotação ou gestão de chaves.
+2. O conjunto de recibos consumidos é local à instância e desaparece no reinício. Não protege múltiplos processos.
+3. Consumir o recibo antes do efeito evita repetição após timeout pós-efeito, mas também pode deixar a operação sem possibilidade de retry automático quando o provedor falha antes de aplicar o efeito. Uma solução robusta exige idempotência durável e reconciliação.
+4. O webhook usa token simples em cabeçalho. Assinatura do corpo, prevenção de replay e validação completa do evento não foram demonstradas. O código registra o evento recebido no log.
+5. A proposta IAM usa placeholders e não foi aplicada. Testes estáticos da policy não determinam permissões efetivas.
+6. A correção do Proposer restringe o formato de entrada, mas não verifica a veracidade dos campos nem constitui defesa completa contra prompt injection.
 
-## Observer e IAM
+## Observer / IAM
 
-A policy ampla de exemplo contém permissões como s3:*, kms:Decrypt, kms:CreateGrant, logs:DeleteLogGroup, iam:PassRole e lambda:UpdateFunctionConfiguration, além de recursos wildcard.
+A policy ampla em `infra/observer-role-policy.json` é material de análise e não deve ser implantada. A proposta em `infra/observer-role-policy-proposed.json` limita as ações declaradas e os recursos a placeholders específicos. Os testes estáticos verificam a allowlist e ausência de `Resource: "*"`.
 
-A proposta em infra/observer-role-policy-proposed.json restringe as ações a receber eventos em uma fila dedicada, gravar objetos num prefixo de evidências, assinar com uma chave específica (se necessário) e gravar em um grupo de logs dedicado. Todos os recursos usam placeholders e precisam ser substituídos por ARNs aprovados. DeleteMessage foi omitido: só deve ser adicionado se o desenho de consumo exigir acknowledgement em uma fila dedicada do Observer.
+Não foram executados IAM Policy Simulator, IAM Access Analyzer, CloudTrail ou testes em conta AWS. A validação efetiva permanece em aberto.
 
-Dois testes pytest verificam a allowlist de ações, a ausência de Resource:* e a exclusão de permissões administrativas/destrutivas. Esses testes validam o JSON proposto, não as permissões efetivas de uma role. Não houve AWS IAM Policy Simulator, IAM Access Analyzer, CloudTrail ou conta cloud de laboratório.
+## Próximos passos
 
-## Resultados de teste
-
-Regressão de referência no laboratório local:
-
-~~~text
-25 passed in 0.51s
-~~~
-
-Validação independente da cópia pública:
-
-~~~text
-27 passed in 0.20s
-~~~
-
-CI pública expandida: 27 testes passaram em Python 3.12, 3.13 e 3.14.
-
-## Workflows remotos
-
-Todos os workflows abaixo terminaram com sucesso no commit `d27ee043cba5743a0c3ab829f525e66959eb367e`:
-
-| Controle | Resultado | Execução |
-|---|---|---|
-| Python CI | Sucesso — matriz 3.12/3.13/3.14 | [50707120082](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120082) |
-| Ruff e cobertura | Sucesso — 91% de cobertura de statements em minirex | [50707120087](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120087) |
-| Dependency Audit | pip-audit sem vulnerabilidades conhecidas encontradas | [50707120119](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120119) |
-| CodeQL | Análise concluída e resultados enviados ao GitHub | [50707120031](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120031) |
-| Gitleaks | 13 commits / 93,60 KB / 0 achados | [50707120024](https://github.com/thiago-7712/Security-Lab-Portfolio/actions/runs/50707120024) |
-
-O sucesso do CodeQL workflow não significa, isoladamente, ausência de alertas; revisar a aba Security/Code scanning. Gitleaks cobre o histórico/ref alcançável baixado pelo workflow, não todos os caches, forks ou clones antigos.
-
-Detalhes adicionais: [docs/ci-report.md](docs/ci-report.md) e [docs/gitleaks-report.md](docs/gitleaks-report.md).
-
-## Critério de conclusão
-
-Manter a cadeia código → hipótese → reprodução RED → correção → teste GREEN → risco residual. Não declarar segurança de produção com base em testes locais. Antes de encerrar o desafio, concluir H-008, validar OBS-001, finalizar os tópicos avançados e apresentação técnica.
+1. Executar todos os testes e a CI nesta branch.
+2. Implementar consumo de recibos durável e compartilhado para tratar H-008.
+3. Definir assinatura, schema e deduplicação dos webhooks.
+4. Definir estados de operação e reconciliação após timeout.
+5. Validar as permissões efetivas do Observer em ambiente AWS isolado, caso haja autorização e conta de laboratório.
