@@ -12,7 +12,7 @@ This is a local educational simulation. The ledger does not move real money, and
 
 **Estimated progress: 70%** — an internal progress estimate, not a grade, approval, or completion claim.
 
-The local project snapshot dated 20 December 2026 recorded 25 passing tests: 18 adversarial tests and 7 original happy-path tests. An independent run of this published snapshot also passed all 25 tests using Python 3.13.5 and pytest 9.0.2.
+The local project snapshot dated 20 December 2026 recorded 25 passing tests in Kali/WSL (Python 3.14.10 / pytest 9.1.1). The public snapshot adds two static tests for the proposed Observer policy. An independent run of the resulting 27-test suite passed in Python 3.13.5 / pytest 9.0.2.
 
 | Area | Current status | Important limitation |
 |---|---|---|
@@ -25,13 +25,13 @@ The local project snapshot dated 20 December 2026 recorded 25 passing tests: 18 
 | H-008 — cross-instance replay | Pending | Consumed receipt state remains in memory. |
 | H-009 — timeout after effect | Local mitigation tested | At-most-once in memory; not durable idempotency or exactly-once processing. |
 | H-010 — currency mismatch | Fixed and tested for documented cases | No currency conversion or comprehensive ISO currency validation. |
-| OBS-001 — Observer IAM | Initial static review completed | Proposed least-privilege policy and non-interference evidence remain to be completed. |
+| OBS-001 — Observer IAM | Static analysis and policy allowlist tests added | No AWS account, IAM simulator, or effective-permission validation was performed. |
 
-The advanced-work section is partial. Concurrency and timeout behavior have local mitigations; cross-process replay and the Observer/IAM topic remain open. The ADR is a provisional record of the local design decision, not a production architecture approval.
+The advanced-work section is partial. Concurrency and timeout behavior have local mitigations; cross-process replay and effective Observer/IAM validation remain open. ADR-001 is a provisional record of the local design decision, not a production architecture approval.
 
 ## Architecture
 
-```mermaid
+~~~mermaid
 flowchart TD
   A["Untrusted input"] --> B["Proposer"]
   B --> C["PDP + policy.json"]
@@ -40,7 +40,7 @@ flowchart TD
   E --> F["Sandbox ledger"]
   F --> G["Webhook / reconciliation"]
   H["Observer"] -.-> I["Events and evidence"]
-```
+~~~
 
 Authorization, execution, and evidence are independent states. A timeout after an external effect does not prove that the effect failed. See the architecture, threat model, and findings documents.
 
@@ -63,7 +63,6 @@ Windows PowerShell:
 ~~~powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 python -m pytest -v
 ~~~
@@ -71,12 +70,16 @@ python -m pytest -v
 ## Repository structure
 
 - `minirex/` — educational implementation.
-- `tests/` — original flow tests and adversarial tests.
+- `tests/` — original flow tests, adversarial tests, and static Observer-policy tests.
 - `policy.json` — synthetic authorization policy.
-- `infra/` — intentionally overbroad sample IAM policy and a scoped proposal for analysis; neither is a deployment instruction.
+- `infra/` — broad sample IAM policy for review and a placeholder-based least-privilege proposal.
 - `docs/` — architecture, threat model, findings, ADR, scope, status, and sanitization notes.
 - `DESAFIO.md` — sanitized summary of the technical requirements.
 - `RELATORIO.md` — evidence, correction status, test results, and residual risks.
+
+## Continuous integration
+
+GitHub Actions runs the complete pytest suite on Python 3.12, 3.13, and 3.14. Additional workflows perform CodeQL analysis, dependency auditing, Ruff checks, coverage measurement, and a redacted Gitleaks history scan. The first CI run for this expanded suite must be checked before claiming remote validation.
 
 ## Security and privacy boundaries
 
@@ -84,14 +87,11 @@ python -m pytest -v
 - Do not test real systems, APIs, cloud accounts, or third-party infrastructure.
 - Do not add credentials, tokens, private keys, personal data, or real resource identifiers.
 - The broad IAM policy is an analysis artifact, not a recommended configuration.
+- The proposed IAM policy uses placeholders and is not deployable as-is.
 - A passing local test proves only the scenario exercised in the test environment.
 - This repository is an educational project, not an audit, certification, payment system, or production-ready authorization service.
 
 See SECURITY.md, NOTICE.md, LICENSE, and docs/sanitization.md.
-
-## Continuous integration
-
-GitHub Actions runs the complete pytest suite on Python 3.12, 3.13, and 3.14. Additional workflows perform static analysis, dependency auditing, code-quality checks, and a redacted Gitleaks history scan.
 
 **Maintainer:** Thiago  
 **Status:** Educational security lab — work in progress.

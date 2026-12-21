@@ -87,15 +87,15 @@
 ## OBS-001 — permissões amplas na policy do Observer
 
 - **Severidade preliminar:** Alta, caso a policy seja efetivamente anexada a uma identidade do Observer.
-- **Estado:** inspeção estática inicial; proposta mínima ilustrativa criada, validação efetiva pendente.
+- **Estado:** inspeção estática, proposta mínima ilustrativa e dois testes locais de allowlist; validação efetiva pendente.
 - **Permissões questionadas:** s3:*, kms:Decrypt, kms:CreateGrant, logs:DeleteLogGroup, iam:PassRole e lambda:UpdateFunctionConfiguration; também há escopo de recurso wildcard.
 - **Impacto potencial:** permitir capacidades de leitura/alteração, delegação ou administração que excedem o papel observador.
 - **Ação:** comparar a policy ampla com infra/observer-role-policy-proposed.json e testar a lista de ações/recursos da proposta.
-- **Limite:** não houve uso de AWS IAM Policy Simulator, Access Analyzer ou conta cloud. A policy isolada não prova permissões efetivas, que também dependem de trust policy, permission boundaries, SCPs e políticas de recurso.
+- **Limite:** não houve AWS IAM Policy Simulator, Access Analyzer ou validação de permissões efetivas. A policy isolada não prova permissões efetivas, que também dependem de trust policy, permission boundaries, SCPs e políticas de recurso.
 
 ## Prioridade restante
 
 1. H-008 — replay entre instâncias/processos.
 2. OBS-001 — validar os requisitos reais de recursos e provar não interferência.
-3. Integrar e revisar a CI completa.
-4. Finalizar relatório, ADR e apresentação técnica.
+3. Confirmar CI e scanners na branch pública.
+4. Finalizar apresentação técnica.

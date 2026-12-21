@@ -12,11 +12,13 @@
 - H-008 e OBS-001 continuam abertos; sem alegação de segurança distribuída ou cloud real.
 - Percentual de progresso registrado em 70%, provisório.
 
-## 20/12/2026 — publicação do snapshot sanitizado
+## 21/12/2026 — publicação do snapshot sanitizado do desafio
 
-- Criado repositório público independente para o portfólio.
-- Código e testes publicados a partir do snapshot local de referência, sem importar histórico Git dos repositórios privados.
-- Identificadores de recursos AWS foram substituídos por placeholders sintéticos.
-- A suíte da cópia independente passou em Python 3.13.5 / pytest 9.0.2.
-- CI remota configurada para executar a suíte completa em Python 3.12, 3.13 e 3.14; resultado depende da execução do GitHub Actions.
+- Publicado o código do pacote minirex e os 25 testes do snapshot local.
+- O repositório recebeu histórico Git independente; nenhum histórico dos repositórios privados foi importado.
+- Documentação pública inclui enunciado sanitizado, relatório, arquitetura, threat model, findings, ADR provisória, status e notas de sanitização.
+- A policy IAM ampla usa um ARN de fila fictício, sem conta/região/recurso identificável.
+- Dois testes estáticos adicionais foram criados para validar a allowlist/escopo da proposta IAM.
+- A suíte independente da cópia pública passou com 27 testes em 0,20 s (Python 3.13.5 / pytest 9.0.2).
+- Workflows de CI, CodeQL, dependency audit, Ruff/coverage e Gitleaks foram adicionados; resultados remotos devem ser confirmados pelo Actions.
 - Nenhum teste contra AWS, sistemas financeiros ou infraestrutura real foi executado.

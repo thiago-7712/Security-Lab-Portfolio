@@ -3,7 +3,8 @@
 **Data de referência:** 20/12/2026  
 **Progresso estimado:** 70% (estimativa provisória, não nota nem aprovação).  
 **Ambiente de referência:** Kali Linux via WSL2, Python 3.14.10, pytest 9.1.1.  
-**Última regressão completa registrada:** 25 passed in 0.51s.
+**Última regressão local de referência:** 25 passed in 0.51s.  
+**Snapshot público independente:** 27 passed in 0.20s (Python 3.13.5 / pytest 9.0.2).
 
 ## Fases
 
@@ -34,27 +35,33 @@
 
 - A — concorrência: mitigação com Lock testada para threads na mesma instância de PEP.
 - C — falha após o efeito: consumo prévio do recibo evita retry duplicado no cenário local; não oferece idempotência distribuída.
-- D — Observer/IAM: análise estática e proposta de policy mínima iniciadas; não há validação efetiva AWS.
+- D — Observer/IAM: análise estática, proposta mínima ilustrativa e dois testes locais da allowlist; validação efetiva em AWS não realizada.
 - H-008 — replay entre instâncias/processos: pendente.
 - B — entrada não confiável/IA: não selecionado nesta etapa.
 
-## Entrega e apresentação
+### Entrega e apresentação
 
-- README, RELATORIO, DESAFIO, threat model, findings e arquitetura documentados.
-- ADR-001 é uma decisão provisória para a implementação local.
-- Workflow CI foi atualizado para executar a suíte completa; resultado remoto deve ser confirmado na execução do GitHub Actions.
+- README, RELATORIO, DESAFIO, threat model, findings, arquitetura e ADR provisória publicados.
+- Testes locais: 27 passaram na cópia pública independente.
+- CI foi configurada para executar a suíte completa em três versões de Python; o resultado remoto deve ser verificado no GitHub Actions.
 - Apresentação e entrevista simulada permanecem pendentes.
 
 ## Resultados de teste
 
-Estado local de referência:
+Regressão local de referência em 20/12/2026:
 
 ~~~text
 collected 25 items
 25 passed in 0.51s
 ~~~
 
-Validação independente do snapshot publicado: 25 passed em Python 3.13.5 / pytest 9.0.2. CI remota precisa confirmar a execução da matriz e de eventuais testes adicionais de policy.
+Snapshot público independente, incluindo os dois testes estáticos da policy Observer:
+
+~~~text
+27 passed in 0.20s
+~~~
+
+Ambiente independente: Python 3.13.5 / pytest 9.0.2. CI remota precisa confirmar a matriz e os demais workflows.
 
 ## Regra de evidência
 

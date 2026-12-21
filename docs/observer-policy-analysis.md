@@ -6,7 +6,7 @@ O Observer deve observar eventos e registrar evidências, sem possuir poderes de
 
 ## Policy ampla analisada
 
-Arquivo: infra/observer-role-policy.json.
+Arquivo: infra/observer-role-policy.json. O ARN SQS foi substituído por um identificador fictício. Esta policy é deliberadamente ampla para análise e **não deve ser implantada**.
 
 | Ação declarada | Risco/justificativa |
 |---|---|
@@ -17,7 +17,7 @@ Arquivo: infra/observer-role-policy.json.
 | lambda:UpdateFunctionConfiguration | Permite alterar configuração do sistema observado. |
 | Resource: * | Aumenta o alcance das permissões e dificulta limitar blast radius. |
 
-SQS ReceiveMessage e GetQueueAttributes podem ser necessários para ler eventos. DeleteMessage modifica o estado da fila e deve ser incluído somente se o desenho de consumo exigir acknowledgement em uma fila dedicada do Observer.
+SQS ReceiveMessage e GetQueueAttributes podem ser necessários para ler eventos. DeleteMessage modifica o estado da fila e foi omitido da proposta mínima. Só deve ser adicionado se o desenho de consumo exigir acknowledgement em uma fila dedicada do Observer.
 
 ## Proposta mínima ilustrativa
 
@@ -29,11 +29,19 @@ A proposta usa placeholders em vez de ARNs reais. Ela considera apenas:
 - assinatura com uma chave KMS específica, caso a assinatura seja requisito;
 - gravação em um grupo de logs dedicado.
 
-A policy não deve ser implantada sem substituir os placeholders por ARNs autorizados e confirmar os requisitos do fluxo. Se o Observer não precisar assinar evidências com KMS, remova também kms:Sign.
+A proposta é um ponto inicial a revisar. Se o Observer não precisar assinar evidências com KMS, remova também kms:Sign. Os placeholders precisam ser substituídos por ARNs aprovados antes de qualquer uso; não aplique a policy como está.
+
+## Testes estáticos incluídos
+
+`tests/test_observer_policy.py` verifica:
+1. ações permitidas pertencem a uma allowlist e cada recurso é restrito, sem Resource:*;
+2. permissões administrativas/destrutivas questionadas não aparecem na proposta.
+
+Esses testes validam apenas o JSON proposto. Não avaliam políticas anexadas, trust policy, permission boundaries, SCPs ou políticas de recurso.
 
 ## Evidência para demonstrar não interferência
 
-1. Teste local estático que verifica a allow-list de ações e a ausência de wildcard de recurso global.
+1. Teste estático local de allowlist e escopo de recursos.
 2. Inspeção da policy efetiva da role, incluindo trust policy, permission boundary, SCP e políticas de recurso.
 3. IAM Policy Simulator ou IAM Access Analyzer em conta de laboratório, com operações de mutação/administração esperadas como negadas.
 4. Teste de integração em conta isolada: Observer recebe apenas eventos da fila dedicada e grava evidências no prefixo autorizado; chamadas de alteração de Lambda, delegação de role, exclusão de logs e ações amplas em S3/KMS devem ser negadas.

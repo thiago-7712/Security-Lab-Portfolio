@@ -1,0 +1,73 @@
+name: Gitleaks History Audit
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gitleaks-history-audit
+  cancel-in-progress: false
+
+jobs:
+  scan-history:
+    name: Scan complete Git history
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out complete history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Gitleaks
+        id: gitleaks
+        uses: docker://ghcr.io/gitleaks/gitleaks:v8.30.1
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: safe.directory
+          GIT_CONFIG_VALUE_0: /github/workspace
+        with:
+          args: git --redact --log-level info --exit-code 0 --report-format json --report-path /github/workspace/gitleaks-report.json /github/workspace
+
+      - name: Publish aggregate result only
+        id: summary
+        if: always()
+        shell: bash
+        env:
+          SCAN_OUTCOME: ${{ steps.gitleaks.outcome }}
+        run: |
+          if [ "$SCAN_OUTCOME" != "success" ]; then
+            echo "Gitleaks scan did not complete; no result is available."
+            rm -f gitleaks-report.json
+            exit 1
+          fi
+          if [ ! -f gitleaks-report.json ]; then
+            echo "Gitleaks report missing; scan result is invalid."
+            exit 1
+          fi
+          COUNT=$(python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("gitleaks-report.json").read_text(encoding="utf-8"))
+          count = len(report) if isinstance(report, list) else len(report.get("findings", []))
+          print(count)
+          PY
+          )
+          echo "findings=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Gitleaks findings: $COUNT"
+          rm -f gitleaks-report.json
+
+      - name: Fail when secrets are detected
+        if: steps.gitleaks.outcome == 'success'
+        env:
+          FINDINGS: ${{ steps.summary.outputs.findings }}
+        run: |
+          if [ "${FINDINGS:-0}" -gt 0 ]; then
+            echo "Gitleaks detected one or more findings. Details were not printed."
+            exit 1
+          fi

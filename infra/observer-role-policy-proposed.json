@@ -1,0 +1,35 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadDedicatedObserverEvents",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ReceiveMessage",
+        "sqs:GetQueueAttributes"
+      ],
+      "Resource": "arn:aws:sqs:<region>:<account-id>:<observer-events-queue>"
+    },
+    {
+      "Sid": "WriteEvidenceOnly",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::<evidence-bucket>/observer/*"
+    },
+    {
+      "Sid": "SignEvidenceOnly",
+      "Effect": "Allow",
+      "Action": "kms:Sign",
+      "Resource": "arn:aws:kms:<region>:<account-id>:key/<evidence-signing-key-id>"
+    },
+    {
+      "Sid": "WriteObserverLogsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:<region>:<account-id>:log-group:<observer-log-group>:*"
+    }
+  ]
+}
