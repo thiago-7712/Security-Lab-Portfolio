@@ -2,20 +2,22 @@
 
 ## Purpose
 
-A learning portfolio for secure software engineering fundamentals implemented as small Python examples.
+This repository documents an educational security assessment of a synthetic execution-authority system. It is intended to demonstrate secure engineering practices through code, tests, and technical reasoning.
 
 ## Included
 
-- Validation and normalization of simple input values.
-- Deterministic evaluation of synthetic records against explicit rules.
-- Automated unit tests and reproducible local workflows.
-- Basic documentation of ethical and operational boundaries.
+- Python modules for proposal parsing, deterministic policy evaluation, signed receipts, enforcement, a local simulated ledger, and webhook reconciliation.
+- Synthetic policy and test data.
+- Adversarial and happy-path pytest tests.
+- Threat modeling, findings, architecture notes, and a provisional architecture decision.
+- Local-only review of a sample IAM policy.
 
 ## Excluded
 
-- Real payment processing, financial integrations, or external service calls.
+- Real payment processing or financial integrations.
 - Production credentials, customer data, or private infrastructure.
-- Testing against systems outside an explicitly authorized lab.
+- Deployment or validation in an AWS account.
+- Testing systems outside an explicitly authorized lab.
 - Claims of production readiness, certification, or comprehensive security assurance.
 
-All sample data is fictional. Each exercise should be reviewed independently before reuse.
+All identifiers and records in the public lab are synthetic. The starter material and challenge requirements remain subject to their respective rights and authorization terms; see LICENSE and NOTICE.md.

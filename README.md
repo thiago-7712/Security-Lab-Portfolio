@@ -1,62 +1,97 @@
-# Security Lab Portfolio
+# Execution Authority Security Lab
 
-Educational cybersecurity and secure software engineering portfolio built with Python.
+An educational cybersecurity portfolio project focused on secure software engineering, Python, adversarial testing, and execution authority.
 
-## Overview
+## Project overview
 
-This repository contains small, self-contained exercises that demonstrate practical secure engineering habits: strict input validation, deterministic policy evaluation, automated testing, and continuous integration.
+The lab studies a simple but important security boundary: an AI component may propose an action, but it must not authorize or execute that action by itself. A deterministic policy decision, an authenticated receipt, and a final enforcement point are used to separate proposal, authorization, execution, and evidence.
 
-## Learning objectives
+This is a local educational simulation. The ledger does not move real money, and the project does not connect to payment providers, production systems, cloud accounts, or third-party infrastructure.
 
-- Convert decimal values safely without binary floating-point ambiguity.
-- Validate structured input and reject malformed or unexpected data.
-- Apply explicit, deterministic rules to synthetic records.
-- Verify behavior with focused automated tests.
-- Use GitHub Actions to test multiple Python versions.
+## Current progress
 
-## Repository structure
+**Estimated progress: 70%** — an internal progress estimate, not a grade, approval, or completion claim.
 
-```text
-secure_examples/     Reusable educational examples
-tests/               Automated tests
-docs/                Scope and project notes
-policy.json           Synthetic policy data
-.github/workflows/    Continuous integration
+The local project snapshot dated 20 December 2026 recorded 25 passing tests: 18 adversarial tests and 7 original happy-path tests. An independent run of this published snapshot also passed all 25 tests using Python 3.13.5 and pytest 9.0.2.
+
+| Area | Current status | Important limitation |
+|---|---|---|
+| SEC-001 — receipt signing trust | Fixed and tested locally | Signing key is generated in memory; no production key lifecycle or rotation. |
+| SEC-002 — action integrity | Fixed and tested locally | Test covers isolated change of the synthetic destination key. |
+| H-003/H-004 — monetary validation | Fixed and tested for documented cases | Not proof of every possible input or monetary rule. |
+| H-005 — fail-closed policy loading | Fixed and tested for documented cases | Policy structure and loader behavior are covered only by local tests. |
+| H-006 — webhook token check | Fixed and tested for documented cases | Does not prove signed-body validation, replay protection, or full event-schema validation. |
+| H-007 — thread concurrency | Mitigation tested for threads sharing one PEP instance | Does not coordinate multiple processes or independent instances. |
+| H-008 — cross-instance replay | Pending | Consumed receipt state remains in memory. |
+| H-009 — timeout after effect | Local mitigation tested | At-most-once in memory; not durable idempotency or exactly-once processing. |
+| H-010 — currency mismatch | Fixed and tested for documented cases | No currency conversion or comprehensive ISO currency validation. |
+| OBS-001 — Observer IAM | Initial static review completed | Proposed least-privilege policy and non-interference evidence remain to be completed. |
+
+The advanced-work section is partial. Concurrency and timeout behavior have local mitigations; cross-process replay and the Observer/IAM topic remain open. The ADR is a provisional record of the local design decision, not a production architecture approval.
+
+## Architecture
+
+```mermaid
+flowchart TD
+  A["Untrusted input"] --> B["Proposer"]
+  B --> C["PDP + policy.json"]
+  C --> D["Signed receipt"]
+  D --> E["PEP"]
+  E --> F["Sandbox ledger"]
+  F --> G["Webhook / reconciliation"]
+  H["Observer"] -.-> I["Events and evidence"]
 ```
 
-## Requirements
-
-- Python 3.12 or newer
-- pip
+Authorization, execution, and evidence are independent states. A timeout after an external effect does not prove that the effect failed. See the architecture, threat model, and findings documents.
 
 ## Run locally
 
-```bash
+Requirements: Python 3.12 or newer.
+
+Linux / Kali / WSL:
+
+~~~bash
 python -m venv .venv
 source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m pytest -q
-```
+python -m pytest -v
+~~~
 
 Windows PowerShell:
 
-```powershell
+~~~powershell
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m pytest -q
-```
+python -m pytest -v
+~~~
 
-## Security boundaries
+## Repository structure
 
-All records and policy values are synthetic. The examples run locally and do not connect to payment providers, production systems, cloud accounts, or third-party infrastructure. They are educational demonstrations, not a security product, audit, or production-ready authorization system.
+- `minirex/` — educational implementation.
+- `tests/` — original flow tests and adversarial tests.
+- `policy.json` — synthetic authorization policy.
+- `infra/` — intentionally overbroad sample IAM policy and a scoped proposal for analysis; neither is a deployment instruction.
+- `docs/` — architecture, threat model, findings, ADR, scope, status, and sanitization notes.
+- `DESAFIO.md` — sanitized summary of the technical requirements.
+- `RELATORIO.md` — evidence, correction status, test results, and residual risks.
 
-Only test systems you own or have explicit permission to assess. Review code and threat models before adapting any example to a real environment.
+## Security and privacy boundaries
+
+- Use only synthetic data and local execution.
+- Do not test real systems, APIs, cloud accounts, or third-party infrastructure.
+- Do not add credentials, tokens, private keys, personal data, or real resource identifiers.
+- The broad IAM policy is an analysis artifact, not a recommended configuration.
+- A passing local test proves only the scenario exercised in the test environment.
+- This repository is an educational project, not an audit, certification, payment system, or production-ready authorization service.
+
+See SECURITY.md, NOTICE.md, LICENSE, and docs/sanitization.md.
 
 ## Continuous integration
 
-GitHub Actions runs the test suite on Python 3.12, 3.13, and 3.14 for pushes to `main` and pull requests.
+GitHub Actions runs the complete pytest suite on Python 3.12, 3.13, and 3.14. Additional workflows perform static analysis, dependency auditing, code-quality checks, and a redacted Gitleaks history scan.
 
-## Status
-
-Learning portfolio under active development.
+**Maintainer:** Thiago  
+**Status:** Educational security lab — work in progress.
